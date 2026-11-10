@@ -43,7 +43,6 @@ import com.seminario2026.eventpulse.ui.MainViewModel
 import com.seminario2026.eventpulse.ui.components.AudioPulseVisualizer
 import com.seminario2026.eventpulse.ui.components.GlassChip
 import com.seminario2026.eventpulse.ui.components.NeonButton
-import com.seminario2026.eventpulse.ui.components.PulseBadge
 import com.seminario2026.eventpulse.ui.components.VenueMapCard
 import com.seminario2026.eventpulse.ui.components.VenueMapZoomDialog
 import com.seminario2026.eventpulse.ui.theme.AcidLime

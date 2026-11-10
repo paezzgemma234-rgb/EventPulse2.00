@@ -49,7 +49,6 @@ import com.seminario2026.eventpulse.ui.components.CyberErrorState
 import com.seminario2026.eventpulse.ui.components.CyberLoadingState
 import com.seminario2026.eventpulse.ui.components.GlassChip
 import com.seminario2026.eventpulse.ui.components.NeonButton
-import com.seminario2026.eventpulse.ui.theme.AcidLime
 import com.seminario2026.eventpulse.ui.theme.CyberCyan
 import com.seminario2026.eventpulse.ui.theme.DarkCharcoal
 import com.seminario2026.eventpulse.ui.theme.DeepSpace
