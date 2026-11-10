@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.seminario2026.eventpulse.data.EventRepositoryImpl
@@ -70,7 +71,6 @@ fun ScheduleScreen(
 ) {
     val events by viewModel.allEvents.collectAsState()
     val selectedScheduleDate by viewModel.selectedScheduleDate.collectAsState()
-    val availableDates by viewModel.availableScheduleDates.collectAsState()
     var selectedStageFilter by remember { mutableStateOf("TODOS") }
 
     val allStageItems = events.flatMap { event ->
@@ -250,7 +250,7 @@ fun ScheduleScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(bottom = 80.dp)
+                            .padding(bottom = 110.dp)
                     ) {
                         items(items = filteredStageItems, key = { "${it.event.id}_${it.stage.id}" }) { item ->
                             StageCard(
@@ -263,7 +263,7 @@ fun ScheduleScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 90.dp)
+                        contentPadding = PaddingValues(bottom = 120.dp)
                     ) {
                         items(items = filteredStageItems, key = { "${it.event.id}_${it.stage.id}" }) { item ->
                             StageCard(
@@ -345,13 +345,14 @@ fun StageCard(
             .clickable { onEventClick(event.id) }
             .padding(16.dp)
     ) {
-        Column {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f, fill = false),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -365,7 +366,9 @@ fun StageCard(
                             text = stage.stageName.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = CyberCyan,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -379,17 +382,31 @@ fun StageCard(
                             text = event.category.title,
                             style = MaterialTheme.typography.labelSmall,
                             color = ElectricViolet,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                Text(
-                    text = stage.timeSlot,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = AcidLime,
-                    fontWeight = FontWeight.Bold
-                )
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(AcidLime.copy(alpha = 0.15f))
+                        .border(1.dp, AcidLime.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "🕒 ${stage.timeSlot}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = AcidLime,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -398,13 +415,17 @@ fun StageCard(
                 text = stage.artistName,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = SoftWhite
+                color = SoftWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Text(
                 text = "${stage.genre} • ${event.title}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedSilver
+                color = MutedSilver,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(4.dp))

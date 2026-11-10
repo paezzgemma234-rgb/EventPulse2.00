@@ -203,38 +203,6 @@ fun NeonButton(
 }
 
 @Composable
-fun EventPulseLogoHeader(
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AudioPulseVisualizer(
-            barCount = 5,
-            activeColor = NeonMagenta,
-            height = 28.dp
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Column {
-            Text(
-                text = "EventPulse",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = SoftWhite,
-                fontSize = 22.sp
-            )
-            Text(
-                text = "Festivales de Arte Digital",
-                style = MaterialTheme.typography.labelSmall,
-                color = MutedSilver,
-                fontSize = 11.sp
-            )
-        }
-    }
-}
-
-@Composable
 fun DateBadge(
     month: String,
     day: String,

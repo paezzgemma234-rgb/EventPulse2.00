@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Top Arm & Spine of 'E' -->
+    <path
+        android:pathData="M 85,18 L 46,18 C 34,18 32,28 32,42"
+        android:strokeWidth="9.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="0"
+                android:startY="50"
+                android:endX="100"
+                android:endY="50"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFF19B8" />
+                <item android:offset="0.33" android:color="#FF922BFF" />
+                <item android:offset="0.66" android:color="#FF315BFF" />
+                <item android:offset="1.0" android:color="#FF00D9FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bottom Arm & Spine of 'E' -->
+    <path
+        android:pathData="M 32,58 C 32,72 34,82 46,82 L 85,82"
+        android:strokeWidth="9.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="0"
+                android:startY="50"
+                android:endX="100"
+                android:endY="50"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFF19B8" />
+                <item android:offset="0.33" android:color="#FF922BFF" />
+                <item android:offset="0.66" android:color="#FF315BFF" />
+                <item android:offset="1.0" android:color="#FF00D9FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Middle Heartbeat / ECG Pulse Line -->
+    <path
+        android:pathData="M 12,50 L 32,50 L 46,22 L 60,74 L 68,50 L 85,50"
+        android:strokeWidth="9.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="0"
+                android:startY="50"
+                android:endX="100"
+                android:endY="50"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFF19B8" />
+                <item android:offset="0.33" android:color="#FF922BFF" />
+                <item android:offset="0.66" android:color="#FF315BFF" />
+                <item android:offset="1.0" android:color="#FF00D9FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
