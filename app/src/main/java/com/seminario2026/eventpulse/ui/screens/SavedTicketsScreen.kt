@@ -22,7 +22,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.seminario2026.eventpulse.data.EventRepositoryImpl
 import com.seminario2026.eventpulse.model.DigitalTicket
 import com.seminario2026.eventpulse.ui.MainViewModel
@@ -52,6 +55,7 @@ import com.seminario2026.eventpulse.ui.components.NeonButton
 import com.seminario2026.eventpulse.ui.theme.CyberCyan
 import com.seminario2026.eventpulse.ui.theme.DarkCharcoal
 import com.seminario2026.eventpulse.ui.theme.DeepSpace
+import com.seminario2026.eventpulse.ui.theme.DigitalOrange
 import com.seminario2026.eventpulse.ui.theme.ElectricViolet
 import com.seminario2026.eventpulse.ui.theme.EventPulseTheme
 import com.seminario2026.eventpulse.ui.theme.MidnightVoid
@@ -70,6 +74,7 @@ fun SavedTicketsScreen(
     val favoriteEventsUiState by viewModel.favoriteEventsUiState.collectAsState()
     var selectedSection by remember { mutableIntStateOf(0) }
     var activeTicketModal by remember { mutableStateOf<DigitalTicket?>(null) }
+    var ticketToDelete by remember { mutableStateOf<DigitalTicket?>(null) }
 
     val passCount = (savedTicketsUiState as? UiState.Success)?.data?.size ?: 0
     val favCount = (favoriteEventsUiState as? UiState.Success)?.data?.size ?: 0
@@ -147,6 +152,7 @@ fun SavedTicketsScreen(
                                         ticket = ticket,
                                         onClick = { activeTicketModal = ticket },
                                         onViewEvent = { onEventClick(ticket.eventId) },
+                                        onDeletePass = { ticketToDelete = ticket },
                                         modifier = Modifier.animateItem()
                                     )
                                 }
@@ -161,6 +167,7 @@ fun SavedTicketsScreen(
                                         ticket = ticket,
                                         onClick = { activeTicketModal = ticket },
                                         onViewEvent = { onEventClick(ticket.eventId) },
+                                        onDeletePass = { ticketToDelete = ticket },
                                         modifier = Modifier.animateItem()
                                     )
                                 }
@@ -220,11 +227,66 @@ fun SavedTicketsScreen(
         }
     }
 
-    // Modal
+    // Modal de Detalle
     if (activeTicketModal != null) {
         TicketDialog(
             ticket = activeTicketModal!!,
             onDismiss = { activeTicketModal = null }
+        )
+    }
+
+    // Dialog de Confirmación de Eliminación
+    if (ticketToDelete != null) {
+        AlertDialog(
+            onDismissRequest = { ticketToDelete = null },
+            containerColor = DeepSpace,
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text(
+                    text = "¿Querés eliminar este pase?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = SoftWhite,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "El pase #${ticketToDelete!!.ticketId} para \"${ticketToDelete!!.eventTitle}\" será eliminado permanentemente de tu dispositivo.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedSilver
+                )
+            },
+            confirmButton = {
+                NeonButton(
+                    text = "Eliminar",
+                    onClick = {
+                        val idToDelete = ticketToDelete!!.ticketId
+                        ticketToDelete = null
+                        viewModel.deleteTicket(idToDelete)
+                    },
+                    modifier = Modifier.height(40.dp),
+                    gradientColors = listOf(NeonMagenta, DigitalOrange)
+                )
+            },
+            dismissButton = {
+                Box(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(DarkCharcoal)
+                        .border(1.dp, MutedSilver.copy(alpha = 0.4f), RoundedCornerShape(50))
+                        .clickable { ticketToDelete = null }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Cancelar",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SoftWhite,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         )
     }
 }
@@ -234,7 +296,8 @@ fun CyberPassCard(
     ticket: DigitalTicket,
     onClick: () -> Unit,
     onViewEvent: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onDeletePass: (() -> Unit)? = null
 ) {
     val cardShape = RoundedCornerShape(20.dp)
 
@@ -268,18 +331,38 @@ fun CyberPassCard(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(NeonMagenta)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "ACTIVO",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SoftWhite,
-                        fontWeight = FontWeight.Bold
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(NeonMagenta)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "ACTIVO",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SoftWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (onDeletePass != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(DarkCharcoal)
+                                .border(1.dp, NeonMagenta.copy(alpha = 0.5f), CircleShape)
+                                .clickable { onDeletePass() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "🗑️",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
+                            )
+                        }
+                    }
                 }
             }
 

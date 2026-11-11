@@ -36,7 +36,7 @@ class MainViewModel(
     val selectedDateFilter: StateFlow<DateFilter> = _selectedDateFilter.asStateFlow()
 
     val categories: List<Category> = repository.getCategories()
-    val dateFilters: List<DateFilter> = DateFilter.values().toList()
+    val dateFilters: List<DateFilter> = DateFilter.entries
 
     private val initialEvents: List<DigitalEvent> = repository.getInitialEvents()
     private val initialTickets: List<DigitalTicket> = repository.getInitialTickets()
@@ -73,10 +73,6 @@ class MainViewModel(
     val featuredEvents: StateFlow<List<DigitalEvent>> = combine(allEvents) { events ->
         events[0].filter { it.isFeatured }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, initialEvents.filter { it.isFeatured })
-
-    val liveEvents: StateFlow<List<DigitalEvent>> = combine(allEvents) { events ->
-        events[0].filter { it.isLive }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, initialEvents.filter { it.isLive })
 
     val favoriteEvents: StateFlow<List<DigitalEvent>> = combine(allEvents) { events ->
         events[0].filter { it.isFavorite }
@@ -127,10 +123,6 @@ class MainViewModel(
     private val _selectedScheduleDate = MutableStateFlow("TODAS")
     val selectedScheduleDate: StateFlow<String> = _selectedScheduleDate.asStateFlow()
 
-    val availableScheduleDates: StateFlow<List<String>> = combine(allEvents) { events ->
-        listOf("TODAS") + events[0].map { it.date }.distinct()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, listOf("TODAS") + initialEvents.map { it.date }.distinct())
-
     fun onScheduleDateSelected(date: String) {
         _selectedScheduleDate.value = date
     }
@@ -153,6 +145,10 @@ class MainViewModel(
 
     fun purchasePass(eventId: String): DigitalTicket? {
         return repository.purchasePass(eventId)
+    }
+
+    fun deleteTicket(ticketId: String) {
+        repository.deleteTicket(ticketId)
     }
 
     fun getEventById(eventId: String): DigitalEvent? {

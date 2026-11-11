@@ -47,6 +47,7 @@ interface EventRepository {
     fun getEventById(id: String): DigitalEvent?
     fun toggleFavorite(eventId: String)
     fun purchasePass(eventId: String): DigitalTicket?
+    fun deleteTicket(ticketId: String)
     fun getSavedTickets(): Flow<List<DigitalTicket>>
     fun getInitialEvents(): List<DigitalEvent>
     fun getInitialTickets(): List<DigitalTicket>
@@ -261,6 +262,36 @@ class EventRepositoryImpl(
         }
 
         return newTicket
+    }
+
+    override fun deleteTicket(ticketId: String) {
+        val targetTicket = if (ticketDao != null) {
+            runBlocking(Dispatchers.IO) {
+                ticketDao.getTicketsSync().find { it.ticketId == ticketId }?.toDomainModel()
+            }
+        } else {
+            ticketsStateFlow.value.find { it.ticketId == ticketId }
+        }
+
+        if (ticketDao != null) {
+            CoroutineScope(Dispatchers.IO).launch {
+                ticketDao.deleteTicket(ticketId)
+                if (targetTicket != null) {
+                    val remainingForEvent = ticketDao.getTicketsSync().filter { it.eventId == targetTicket.eventId && it.ticketId != ticketId }
+                    if (remainingForEvent.isEmpty()) {
+                        eventDao?.updateHasPass(targetTicket.eventId, false)
+                    }
+                }
+            }
+        } else {
+            val updatedList = ticketsStateFlow.value.filter { it.ticketId != ticketId }
+            ticketsStateFlow.value = updatedList
+            if (targetTicket != null && updatedList.none { it.eventId == targetTicket.eventId }) {
+                eventsStateFlow.value = eventsStateFlow.value.map {
+                    if (it.id == targetTicket.eventId) it.copy(hasPass = false) else it
+                }
+            }
+        }
     }
 
     override fun getSavedTickets(): Flow<List<DigitalTicket>> {

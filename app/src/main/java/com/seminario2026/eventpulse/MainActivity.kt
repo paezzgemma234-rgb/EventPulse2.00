@@ -29,8 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -168,7 +171,7 @@ fun EventPulseApp() {
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 16.dp, start = 20.dp, end = 20.dp)
+                        .padding(bottom = 16.dp, start = 12.dp, end = 12.dp)
                 )
             }
         }
@@ -196,12 +199,11 @@ fun CyberBottomNavigation(
                 ),
                 shape = shape
             )
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Screen.bottomNavItems.forEach { item ->
@@ -209,7 +211,8 @@ fun CyberBottomNavigation(
                     label = item.label,
                     iconSymbol = item.iconSymbol,
                     isSelected = currentRoute == item.route,
-                    onClick = { onNavigateToRoute(item.route) }
+                    onClick = { onNavigateToRoute(item.route) },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -221,17 +224,18 @@ fun NavItem(
     label: String,
     iconSymbol: String,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val activeColor = if (isSelected) CyberCyan else MutedSilver
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(vertical = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -239,10 +243,10 @@ fun NavItem(
                 style = MaterialTheme.typography.titleLarge
             )
             if (isSelected) {
-                Spacer(modifier = Modifier.padding(start = 6.dp))
+                Spacer(modifier = Modifier.padding(start = 4.dp))
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(5.dp)
                         .clip(CircleShape)
                         .background(NeonMagenta)
                 )
@@ -253,9 +257,13 @@ fun NavItem(
 
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = activeColor,
-            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal
+            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
         )
     }
 }

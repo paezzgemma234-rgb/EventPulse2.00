@@ -23,4 +23,7 @@ interface TicketDao {
 
     @Query("SELECT COUNT(*) FROM tickets")
     suspend fun getTicketCount(): Int
+
+    @Query("DELETE FROM tickets WHERE ticketId = :ticketId")
+    suspend fun deleteTicket(ticketId: String)
 }
