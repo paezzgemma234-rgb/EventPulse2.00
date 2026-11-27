@@ -77,7 +77,6 @@ fun HomeScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val homeUiState by viewModel.homeUiState.collectAsState()
-    val featuredEvents by viewModel.featuredEvents.collectAsState()
     var showFilterModal by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
