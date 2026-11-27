@@ -18,6 +18,12 @@ import com.seminario2026.eventpulse.ui.theme.MidnightVoid
 import com.seminario2026.eventpulse.ui.theme.SoftWhite
 
 sealed class Screen(val route: String, val label: String, val iconSymbol: String) {
+    object Splash : Screen("splash", "Splash", "")
+    object Login : Screen("login", "Login", "")
+    object Register : Screen("register", "Registro", "")
+    object ForgotPassword : Screen("forgot_password", "Recuperar Contraseña", "")
+    object Profile : Screen("profile", "Perfil", "")
+
     object Home : Screen("home", "Inicio", "🏠")
     object Schedule : Screen("schedule", "Cronograma", "📅")
     object VenueMap : Screen("map", "Mapa", "🗺️")

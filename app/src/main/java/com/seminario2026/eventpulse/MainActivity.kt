@@ -43,12 +43,23 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.seminario2026.eventpulse.navigation.Screen
+import com.seminario2026.eventpulse.ui.AuthViewModel
 import com.seminario2026.eventpulse.ui.MainViewModel
+import com.seminario2026.eventpulse.ui.components.NavCalendarIcon
+import com.seminario2026.eventpulse.ui.components.NavFavoritesIcon
+import com.seminario2026.eventpulse.ui.components.NavHomeIcon
+import com.seminario2026.eventpulse.ui.components.NavMapIcon
+import com.seminario2026.eventpulse.ui.components.NavPassesIcon
 import com.seminario2026.eventpulse.ui.screens.EventDetailScreen
 import com.seminario2026.eventpulse.ui.screens.FavoritesScreen
+import com.seminario2026.eventpulse.ui.screens.ForgotPasswordScreen
 import com.seminario2026.eventpulse.ui.screens.HomeScreen
+import com.seminario2026.eventpulse.ui.screens.LoginScreen
+import com.seminario2026.eventpulse.ui.screens.ProfileScreen
+import com.seminario2026.eventpulse.ui.screens.RegisterScreen
 import com.seminario2026.eventpulse.ui.screens.SavedTicketsScreen
 import com.seminario2026.eventpulse.ui.screens.ScheduleScreen
+import com.seminario2026.eventpulse.ui.screens.SplashScreen
 import com.seminario2026.eventpulse.ui.screens.VenueMapScreen
 import com.seminario2026.eventpulse.ui.theme.CyberCyan
 import com.seminario2026.eventpulse.ui.theme.DarkCharcoal
@@ -74,6 +85,7 @@ class MainActivity : ComponentActivity() {
 fun EventPulseApp() {
     val navController = rememberNavController()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val authViewModel: AuthViewModel = viewModel()
     val viewModel: MainViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -86,7 +98,11 @@ fun EventPulseApp() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val isDetailScreen = currentRoute?.startsWith("detail") == true
+    val isAuthOrDetailScreen = (currentRoute == Screen.Splash.route) ||
+            (currentRoute == Screen.Login.route) ||
+            (currentRoute == Screen.Register.route) ||
+            (currentRoute == Screen.ForgotPassword.route) ||
+            (currentRoute?.startsWith("detail") == true)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -103,11 +119,85 @@ fun EventPulseApp() {
                 startDestination = Screen.Home.route,
                 modifier = Modifier.fillMaxSize()
             ) {
+                // Splash Route
+                composable(Screen.Splash.route) {
+                    SplashScreen(
+                        onStartClick = {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Splash.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+
+                // Auth Routes
+                composable(Screen.Login.route) {
+                    LoginScreen(
+                        authViewModel = authViewModel,
+                        onLoginSuccess = {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToRegister = {
+                            navController.navigate(Screen.Register.route)
+                        },
+                        onNavigateToForgotPassword = {
+                            navController.navigate(Screen.ForgotPassword.route)
+                        }
+                    )
+                }
+
+                composable(Screen.Register.route) {
+                    RegisterScreen(
+                        authViewModel = authViewModel,
+                        onRegisterSuccess = {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Register.route) { inclusive = true }
+                            }
+                        },
+                        onNavigateToLogin = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(Screen.ForgotPassword.route) {
+                    ForgotPasswordScreen(
+                        authViewModel = authViewModel,
+                        onNavigateToLogin = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                // Main Routes
                 composable(Screen.Home.route) {
                     HomeScreen(
                         viewModel = viewModel,
                         onEventClick = { eventId ->
                             navController.navigate(Screen.EventDetail.createRoute(eventId))
+                        },
+                        onNavigateToProfile = {
+                            val isLoggedIn = authViewModel.isLoggedIn.value
+                            if (isLoggedIn) {
+                                navController.navigate(Screen.Profile.route)
+                            } else {
+                                navController.navigate(Screen.Login.route)
+                            }
+                        }
+                    )
+                }
+
+                composable(Screen.Profile.route) {
+                    ProfileScreen(
+                        onNavigateToFavorites = { navController.navigate(Screen.Favorites.route) },
+                        onNavigateToSavedTickets = { navController.navigate(Screen.SavedTickets.route) },
+                        onLogout = {
+                            authViewModel.logout()
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
                         }
                     )
                 }
@@ -122,7 +212,7 @@ fun EventPulseApp() {
                 }
 
                 composable(Screen.VenueMap.route) {
-                    VenueMapScreen()
+                    VenueMapScreen(viewModel = viewModel)
                 }
 
                 composable(Screen.Favorites.route) {
@@ -151,13 +241,17 @@ fun EventPulseApp() {
                     EventDetailScreen(
                         eventId = eventId,
                         viewModel = viewModel,
-                        onBackClick = { navController.popBackStack() }
+                        authViewModel = authViewModel,
+                        onBackClick = { navController.popBackStack() },
+                        onNavigateToMap = { navController.navigate(Screen.VenueMap.route) },
+                        onNavigateToLogin = { navController.navigate(Screen.Login.route) },
+                        onNavigateToSavedTickets = { navController.navigate(Screen.SavedTickets.route) }
                     )
                 }
             }
 
             // Bottom Navigation Bar
-            if (!isDetailScreen) {
+            if (!isAuthOrDetailScreen) {
                 CyberBottomNavigation(
                     currentRoute = currentRoute,
                     onNavigateToRoute = { targetRoute ->
@@ -189,13 +283,13 @@ fun CyberBottomNavigation(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(64.dp)
             .clip(shape)
-            .glassmorphic(shape = shape, backgroundColor = DarkCharcoal.copy(alpha = 0.9f))
+            .glassmorphic(shape = shape, backgroundColor = DarkCharcoal.copy(alpha = 0.95f))
             .border(
                 width = 1.dp,
                 brush = Brush.horizontalGradient(
-                    listOf(CyberCyan.copy(alpha = 0.5f), NeonMagenta.copy(alpha = 0.5f))
+                    listOf(NeonMagenta.copy(alpha = 0.5f), CyberCyan.copy(alpha = 0.5f))
                 ),
                 shape = shape
             )
@@ -208,8 +302,7 @@ fun CyberBottomNavigation(
         ) {
             Screen.bottomNavItems.forEach { item ->
                 NavItem(
-                    label = item.label,
-                    iconSymbol = item.iconSymbol,
+                    screen = item,
                     isSelected = currentRoute == item.route,
                     onClick = { onNavigateToRoute(item.route) },
                     modifier = Modifier.weight(1f)
@@ -221,13 +314,12 @@ fun CyberBottomNavigation(
 
 @Composable
 fun NavItem(
-    label: String,
-    iconSymbol: String,
+    screen: Screen,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeColor = if (isSelected) CyberCyan else MutedSilver
+    val activeColor = if (isSelected) NeonMagenta else MutedSilver
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -238,15 +330,20 @@ fun NavItem(
             .padding(vertical = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = iconSymbol,
-                style = MaterialTheme.typography.titleLarge
-            )
+            when (screen) {
+                Screen.Home -> NavHomeIcon(color = activeColor)
+                Screen.Schedule -> NavCalendarIcon(color = activeColor)
+                Screen.VenueMap -> NavMapIcon(color = activeColor)
+                Screen.Favorites -> NavFavoritesIcon(isSelected = isSelected, color = activeColor)
+                Screen.SavedTickets -> NavPassesIcon(color = activeColor)
+                else -> NavHomeIcon(color = activeColor)
+            }
+
             if (isSelected) {
-                Spacer(modifier = Modifier.padding(start = 4.dp))
+                Spacer(modifier = Modifier.padding(start = 3.dp))
                 Box(
                     modifier = Modifier
-                        .size(5.dp)
+                        .size(4.dp)
                         .clip(CircleShape)
                         .background(NeonMagenta)
                 )
@@ -256,10 +353,10 @@ fun NavItem(
         Spacer(modifier = Modifier.height(2.dp))
 
         Text(
-            text = label,
+            text = screen.label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
             color = activeColor,
-            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
@@ -296,8 +393,8 @@ fun CyberBottomNavigationPreview() {
 fun NavItemPreview() {
     EventPulseTheme {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(16.dp)) {
-            NavItem(label = "EXPLORAR", iconSymbol = "⚡", isSelected = true, onClick = {})
-            NavItem(label = "CRONOGRAMA", iconSymbol = "📡", isSelected = false, onClick = {})
+            NavItem(screen = Screen.Home, isSelected = true, onClick = {})
+            NavItem(screen = Screen.Schedule, isSelected = false, onClick = {})
         }
     }
 }

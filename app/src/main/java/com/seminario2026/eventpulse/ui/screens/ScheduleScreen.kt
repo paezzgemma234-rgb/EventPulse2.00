@@ -1,5 +1,6 @@
 package com.seminario2026.eventpulse.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,9 +48,7 @@ import com.seminario2026.eventpulse.data.EventRepositoryImpl
 import com.seminario2026.eventpulse.model.DigitalEvent
 import com.seminario2026.eventpulse.model.StageSchedule
 import com.seminario2026.eventpulse.ui.MainViewModel
-import com.seminario2026.eventpulse.ui.components.AudioPulseVisualizer
 import com.seminario2026.eventpulse.ui.components.GlassChip
-import com.seminario2026.eventpulse.ui.components.PulseBadge
 import com.seminario2026.eventpulse.ui.theme.AcidLime
 import com.seminario2026.eventpulse.ui.theme.CyberCyan
 import com.seminario2026.eventpulse.ui.theme.DeepSpace
@@ -111,70 +113,18 @@ fun ScheduleScreen(
         val isTabletOrWide = maxWidth >= 600.dp
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
+            // Header Section matching Screen 3 in Reference Mockups
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "MONITOR EN VIVO",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = AcidLime
-                        )
-                        Text(
-                            text = "Cronograma de Domos",
-                            style = MaterialTheme.typography.displayMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    PulseBadge(text = "LIVE METER", isLive = true)
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Reactive Pulse Visualizer Card
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(
-                            brush = Brush.linearGradient(
-                                colors = listOf(DeepSpace, ElectricViolet.copy(alpha = 0.5f), MidnightVoid)
-                            )
-                        )
-                        .border(1.dp, CyberCyan.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
-                        .padding(18.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "FRECUENCIA DEL FESTIVAL",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = CyberCyan
-                            )
-                            Text(
-                                text = "98.4 dB / 432 Hz Sync",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = SoftWhite
-                            )
-                        }
-
-                        AudioPulseVisualizer(barCount = 10, activeColor = NeonMagenta, height = 30.dp)
-                    }
-                }
+                Text(
+                    text = "Cronograma",
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SoftWhite
+                )
             }
 
             // Calendar Days Selector Row
@@ -256,6 +206,7 @@ fun ScheduleScreen(
                             StageCard(
                                 item = item,
                                 onEventClick = onEventClick,
+                                onFavoriteToggle = { viewModel.toggleFavorite(item.event.id) },
                                 modifier = Modifier.animateItem()
                             )
                         }
@@ -269,6 +220,7 @@ fun ScheduleScreen(
                             StageCard(
                                 item = item,
                                 onEventClick = onEventClick,
+                                onFavoriteToggle = { viewModel.toggleFavorite(item.event.id) },
                                 modifier = Modifier
                                     .animateItem()
                                     .padding(horizontal = 20.dp, vertical = 8.dp)
@@ -329,10 +281,83 @@ fun ScheduleDayCard(
 }
 
 @Composable
+fun VectorHeartIcon(
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .clickable { onClick() }
+            .padding(4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(20.dp)) {
+            val path = Path().apply {
+                val w = size.width
+                val h = size.height
+                moveTo(w * 0.5f, h * 0.82f)
+                cubicTo(w * 0.1f, h * 0.55f, w * 0.05f, h * 0.22f, w * 0.28f, h * 0.14f)
+                cubicTo(w * 0.42f, h * 0.08f, w * 0.5f, h * 0.25f, w * 0.5f, h * 0.25f)
+                cubicTo(w * 0.5f, h * 0.25f, w * 0.58f, h * 0.08f, w * 0.72f, h * 0.14f)
+                cubicTo(w * 0.95f, h * 0.22f, w * 0.9f, h * 0.55f, w * 0.5f, h * 0.82f)
+                close()
+            }
+            if (isFavorite) {
+                drawPath(path = path, color = NeonMagenta)
+            } else {
+                drawPath(path = path, color = MutedSilver, style = Stroke(width = 1.8f.dp.toPx()))
+            }
+        }
+    }
+}
+
+@Composable
+fun StageThumbnailImage(
+    event: DigitalEvent,
+    modifier: Modifier = Modifier
+) {
+    val gradientColors = when (event.category) {
+        com.seminario2026.eventpulse.model.Category.ELECTRONIC -> listOf(ElectricViolet, CyberCyan)
+        com.seminario2026.eventpulse.model.Category.IMMERSIVE -> listOf(NeonMagenta, ElectricViolet)
+        com.seminario2026.eventpulse.model.Category.GENERATIVE -> listOf(CyberCyan, AcidLime)
+        else -> listOf(NeonMagenta, CyberCyan)
+    }
+
+    Box(
+        modifier = modifier
+            .size(56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.linearGradient(gradientColors))
+            .border(1.dp, SoftWhite.copy(alpha = 0.2f), RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(SoftWhite.copy(alpha = 0.6f), Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.5f),
+                    radius = w * 0.45f
+                )
+            )
+            drawCircle(
+                color = SoftWhite.copy(alpha = 0.9f),
+                radius = w * 0.12f,
+                center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.5f)
+            )
+        }
+    }
+}
+
+@Composable
 fun StageCard(
     item: StageItemWithEvent,
     onEventClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFavoriteToggle: (() -> Unit)? = null
 ) {
     val stage = item.stage
     val event = item.event
@@ -345,121 +370,57 @@ fun StageCard(
             .clickable { onEventClick(event.id) }
             .padding(16.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StageThumbnailImage(event = event)
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(CyberCyan.copy(alpha = 0.2f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = stage.stageName.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = CyberCyan,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(ElectricViolet.copy(alpha = 0.2f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = event.category.title,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ElectricViolet,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(AcidLime.copy(alpha = 0.15f))
-                        .border(1.dp, AcidLime.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "🕒 ${stage.timeSlot}",
+                        text = stage.timeSlot,
                         style = MaterialTheme.typography.labelMedium,
-                        color = AcidLime,
+                        color = MutedSilver,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false
                     )
-                }
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = stage.artistName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = SoftWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Text(
-                text = "${stage.genre} • ${event.title}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MutedSilver,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "📅 ${event.date}",
-                style = MaterialTheme.typography.labelSmall,
-                color = SoftWhite
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Live Reactivity Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(NeonMagenta)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "PULSE INTENSITY: ${stage.pulseIntensity}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = NeonMagenta
-                    )
+                    if (onFavoriteToggle != null) {
+                        VectorHeartIcon(
+                            isFavorite = event.isFavorite,
+                            onClick = onFavoriteToggle
+                        )
+                    }
                 }
 
-                AudioPulseVisualizer(barCount = 7, activeColor = CyberCyan, height = 18.dp)
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = stage.artistName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = SoftWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = "${stage.stageName} • ${event.category.title}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedSilver,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

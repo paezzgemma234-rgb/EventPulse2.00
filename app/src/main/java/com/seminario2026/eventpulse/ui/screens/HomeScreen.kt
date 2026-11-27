@@ -1,5 +1,6 @@
 package com.seminario2026.eventpulse.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,29 +37,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.seminario2026.eventpulse.data.EventRepositoryImpl
-import com.seminario2026.eventpulse.model.Category
 import com.seminario2026.eventpulse.model.DigitalEvent
-import com.seminario2026.eventpulse.ui.DateFilter
 import com.seminario2026.eventpulse.ui.MainViewModel
 import com.seminario2026.eventpulse.ui.UiState
-import com.seminario2026.eventpulse.ui.components.AudioPulseVisualizer
 import com.seminario2026.eventpulse.ui.components.CyberErrorState
 import com.seminario2026.eventpulse.ui.components.CyberLoadingState
 import com.seminario2026.eventpulse.ui.components.CyberSearchBar
-import com.seminario2026.eventpulse.ui.components.DateBadge
 import com.seminario2026.eventpulse.ui.components.EventPulseLogoHeader
 import com.seminario2026.eventpulse.ui.components.GlassChip
-import com.seminario2026.eventpulse.ui.components.NeonButton
-import com.seminario2026.eventpulse.ui.components.PulseBadge
+import com.seminario2026.eventpulse.ui.components.StageThumbnailImage
+import com.seminario2026.eventpulse.ui.components.VectorHeartIcon
 import com.seminario2026.eventpulse.ui.theme.AcidLime
 import com.seminario2026.eventpulse.ui.theme.CyberCyan
 import com.seminario2026.eventpulse.ui.theme.DarkCharcoal
 import com.seminario2026.eventpulse.ui.theme.DeepSpace
+import com.seminario2026.eventpulse.ui.theme.DigitalOrange
 import com.seminario2026.eventpulse.ui.theme.ElectricViolet
 import com.seminario2026.eventpulse.ui.theme.EventPulseTheme
 import com.seminario2026.eventpulse.ui.theme.MidnightVoid
@@ -67,17 +66,16 @@ import com.seminario2026.eventpulse.ui.theme.MutedSilver
 import com.seminario2026.eventpulse.ui.theme.NeonMagenta
 import com.seminario2026.eventpulse.ui.theme.SoftWhite
 import com.seminario2026.eventpulse.ui.theme.glassmorphic
-import com.seminario2026.eventpulse.ui.theme.pulsingGlow
 
 @Composable
 fun HomeScreen(
     viewModel: MainViewModel,
     onEventClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToProfile: (() -> Unit)? = null
 ) {
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
-    val selectedDateFilter by viewModel.selectedDateFilter.collectAsState()
     val homeUiState by viewModel.homeUiState.collectAsState()
     val featuredEvents by viewModel.featuredEvents.collectAsState()
     var showFilterModal by remember { mutableStateOf(false) }
@@ -90,80 +88,77 @@ fun HomeScreen(
         val isTabletOrWide = maxWidth >= 600.dp
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header Section
+            // Header Section matching Home Mockup Image 100%
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    EventPulseLogoHeader()
+                    EventPulseLogoHeader(symbolSize = 32.dp, fontSize = 22f)
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Vector Search Button 🔍
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .clickable { showFilterModal = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(modifier = Modifier.size(20.dp)) {
+                                val w = size.width
+                                val h = size.height
+                                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                                drawCircle(
+                                    color = SoftWhite,
+                                    radius = w * 0.32f,
+                                    center = androidx.compose.ui.geometry.Offset(w * 0.4f, h * 0.4f),
+                                    style = stroke
+                                )
+                                drawLine(
+                                    color = SoftWhite,
+                                    start = androidx.compose.ui.geometry.Offset(w * 0.62f, h * 0.62f),
+                                    end = androidx.compose.ui.geometry.Offset(w * 0.88f, h * 0.88f),
+                                    strokeWidth = 2.dp.toPx()
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        // Circular User Profile Button (Replaces Notification Bell)
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
                                 .background(DarkCharcoal)
-                                .border(1.dp, CyberCyan.copy(alpha = 0.5f), CircleShape)
-                                .clickable { showFilterModal = true },
+                                .border(1.5.dp, NeonMagenta, CircleShape)
+                                .clickable { onNavigateToProfile?.invoke() },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = "🎛️", style = MaterialTheme.typography.titleSmall)
+                            com.seminario2026.eventpulse.ui.components.VectorPersonIcon(
+                                iconSize = 20.dp,
+                                color = SoftWhite
+                            )
                         }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        PulseBadge(text = "LIVE", isLive = true)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                CyberSearchBar(
-                    query = searchQuery,
-                    onQueryChange = { viewModel.onSearchQueryChanged(it) }
-                )
-            }
-
-            // Categories Filter Row
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(vertical = 4.dp)
-            ) {
-                items(items = viewModel.categories, key = { it.id }) { category ->
-                    GlassChip(
-                        text = category.title,
-                        isSelected = selectedCategory.id == category.id,
-                        onClick = { viewModel.onCategorySelected(category) }
+                if (searchQuery.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    CyberSearchBar(
+                        query = searchQuery,
+                        onQueryChange = { viewModel.onSearchQueryChanged(it) }
                     )
                 }
             }
 
-            // Date Filters Row
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(vertical = 4.dp)
-            ) {
-                items(items = viewModel.dateFilters, key = { it.name }) { dateFilter ->
-                    GlassChip(
-                        text = dateFilter.label,
-                        isSelected = selectedDateFilter == dateFilter,
-                        onClick = { viewModel.onDateFilterSelected(dateFilter) },
-                        accentColor = ElectricViolet
-                    )
-                }
-            }
-
-            // Content Area (Adaptive Feed with UiState)
+            // Content Feed
             when (val state = homeUiState) {
                 is UiState.Loading -> {
                     Box(
@@ -207,7 +202,6 @@ fun HomeScreen(
                 is UiState.Success -> {
                     val events = state.data
                     if (isTabletOrWide) {
-                        // Grid Layout for Tablets & Wide screens
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(2),
                             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
@@ -215,7 +209,7 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(bottom = 80.dp)
+                                .padding(bottom = 110.dp)
                         ) {
                             items(items = events, key = { it.id }) { event ->
                                 EventFeedCard(
@@ -227,40 +221,77 @@ fun HomeScreen(
                             }
                         }
                     } else {
-                        // Standard Vertical List for Phones
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 90.dp)
+                            contentPadding = PaddingValues(bottom = 120.dp)
                         ) {
-                            // Hero Carousel on Phone
-                            if (featuredEvents.isNotEmpty() && searchQuery.isEmpty() && selectedCategory.id == Category.ALL.id && selectedDateFilter == DateFilter.ALL) {
-                                item {
-                                    Column(modifier = Modifier.padding(top = 10.dp, bottom = 8.dp)) {
+                            // 1. Hero Main Festival Banner matching reference mockup 1 & 2
+                            item {
+                                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                    HeroFestivalBanner(
+                                        title = "Festival de\nArte Digital 2025",
+                                        subtitle = "Tecnología, creatividad\ny nuevas formas de ver el arte.",
+                                        dateAndVenue = "12 - 15 de Junio • Centro de Convenciones",
+                                        onClick = {
+                                            if (events.isNotEmpty()) onEventClick(events[0].id)
+                                        }
+                                    )
+                                }
+                            }
+
+                            // 2. Section "Categorías" Header + Chips
+                            item {
+                                Column(modifier = Modifier.padding(top = 14.dp, bottom = 6.dp)) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 20.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Text(
-                                            text = "DESTACADOS",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MutedSilver,
-                                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                                            text = "Categorías",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = SoftWhite
                                         )
 
-                                        LazyRow(
-                                            contentPadding = PaddingValues(horizontal = 20.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            items(items = featuredEvents, key = { it.id }) { event ->
-                                                HeroEventCard(
-                                                    event = event,
-                                                    onClick = { onEventClick(event.id) },
-                                                    modifier = Modifier.animateItem()
-                                                )
+                                        Text(
+                                            text = "Ver todas →",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = CyberCyan,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.clickable { showFilterModal = true }
+                                        )
+                                    }
+
+                                    Spacer(modifier = Modifier.height(10.dp))
+
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 20.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        items(items = viewModel.categories, key = { it.id }) { category ->
+                                            val chipColor = when (category.id) {
+                                                "immersive" -> DigitalOrange
+                                                "electronic" -> CyberCyan
+                                                "generative" -> AcidLime
+                                                "av_live" -> ElectricViolet
+                                                else -> NeonMagenta
                                             }
+                                            GlassChip(
+                                                text = category.title,
+                                                isSelected = selectedCategory.id == category.id,
+                                                onClick = { viewModel.onCategorySelected(category) },
+                                                accentColor = chipColor
+                                            )
                                         }
                                     }
                                 }
                             }
 
-                            // Section Title
+                            // 3. Section "Próximos eventos" Header
                             item {
                                 Row(
                                     modifier = Modifier
@@ -270,20 +301,23 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "EXPERIENCIAS & FESTIVALES",
+                                        text = "Próximos eventos",
                                         style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        color = SoftWhite
                                     )
 
                                     Text(
-                                        text = "${events.size} disponibles",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MutedSilver
+                                        text = "Ver todos",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = CyberCyan,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.clickable { }
                                     )
                                 }
                             }
 
-                            // Feed List
+                            // 4. Feed List
                             items(items = events, key = { it.id }) { event ->
                                 EventFeedCard(
                                     event = event,
@@ -291,7 +325,7 @@ fun HomeScreen(
                                     onFavoriteToggle = { viewModel.toggleFavorite(event.id) },
                                     modifier = Modifier
                                         .animateItem()
-                                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                                        .padding(horizontal = 20.dp, vertical = 6.dp)
                                 )
                             }
                         }
@@ -309,87 +343,83 @@ fun HomeScreen(
     }
 }
 
+/**
+ * Main Hero Festival Banner matching Home Mockup Image 100%
+ */
 @Composable
-fun HeroEventCard(
-    event: DigitalEvent,
+fun HeroFestivalBanner(
+    title: String,
+    subtitle: String,
+    dateAndVenue: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(20.dp)
 
     Box(
         modifier = modifier
-            .width(300.dp)
-            .height(190.dp)
+            .fillMaxWidth()
+            .height(200.dp)
             .clip(shape)
             .background(
                 brush = Brush.linearGradient(
-                    colors = listOf(DeepSpace, ElectricViolet.copy(alpha = 0.6f), MidnightVoid)
+                    colors = listOf(DeepSpace, ElectricViolet.copy(alpha = 0.85f), Color(0xFF16082F))
                 )
             )
-            .glassmorphic(shape = shape)
             .clickable { onClick() }
-            .padding(18.dp)
+            .padding(20.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                GlassChip(
-                    text = event.category.title,
-                    isSelected = true,
-                    onClick = {},
-                    accentColor = AcidLime
-                )
-
-                if (event.isLive) {
-                    PulseBadge(text = "EN VIVO", isLive = true)
-                }
-            }
-
             Column {
                 Text(
-                    text = event.title,
-                    style = MaterialTheme.typography.titleLarge,
+                    text = title,
+                    style = MaterialTheme.typography.displayMedium.copy(fontSize = 22.sp, lineHeight = 26.sp),
                     fontWeight = FontWeight.Bold,
                     color = SoftWhite
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = event.location,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     color = MutedSilver
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = event.price,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = CyberCyan,
-                    fontWeight = FontWeight.ExtraBold
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Canvas(modifier = Modifier.size(16.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6f.dp.toPx())
+                    drawRoundRect(
+                        color = SoftWhite,
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, h * 0.2f),
+                        size = androidx.compose.ui.geometry.Size(w, h * 0.8f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                        style = stroke
+                    )
+                    drawLine(SoftWhite, androidx.compose.ui.geometry.Offset(w * 0.25f, 0f), androidx.compose.ui.geometry.Offset(w * 0.25f, h * 0.3f), strokeWidth = 1.6f.dp.toPx())
+                    drawLine(SoftWhite, androidx.compose.ui.geometry.Offset(w * 0.75f, 0f), androidx.compose.ui.geometry.Offset(w * 0.75f, h * 0.3f), strokeWidth = 1.6f.dp.toPx())
+                }
 
-                NeonButton(
-                    text = "EXPLORAR",
-                    onClick = onClick,
-                    modifier = Modifier.height(32.dp)
-                        .width(100.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Text(
+                    text = dateAndVenue,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                    color = SoftWhite,
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
     }
 }
 
+/**
+ * Event Feed Card matching Home Mockup Image 100%
+ */
 @Composable
 fun EventFeedCard(
     event: DigitalEvent,
@@ -398,104 +428,62 @@ fun EventFeedCard(
     modifier: Modifier = Modifier
 ) {
     val cardShape = RoundedCornerShape(20.dp)
-    val borderModifier = if (event.isLive) {
-        modifier.pulsingGlow(colorPrimary = NeonMagenta, colorSecondary = CyberCyan, shape = cardShape)
-    } else {
-        modifier
-    }
 
     Box(
-        modifier = borderModifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .glassmorphic(shape = cardShape, backgroundColor = DarkCharcoal.copy(alpha = 0.7f))
+            .glassmorphic(shape = cardShape, backgroundColor = DarkCharcoal.copy(alpha = 0.8f))
             .clickable { onEventClick() }
-            .padding(16.dp)
+            .padding(14.dp)
     ) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (event.isLive) {
-                        PulseBadge(text = "EN VIVO", isLive = true)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        AudioPulseVisualizer(barCount = 5, activeColor = NeonMagenta, height = 16.dp)
-                    } else {
-                        GlassChip(
-                            text = event.category.title,
-                            isSelected = false,
-                            onClick = {},
-                            accentColor = CyberCyan
-                        )
-                    }
-                }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Left Thumbnail Image
+            StageThumbnailImage(event = event, modifier = Modifier.size(72.dp))
 
-                IconButton(onClick = onFavoriteToggle) {
-                    Text(
-                        text = if (event.isFavorite) "★" else "☆",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = if (event.isFavorite) NeonMagenta else MutedSilver
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.width(14.dp))
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DateBadge(
-                    month = event.date.split(" ").getOrNull(3) ?: "OCT",
-                    day = event.date.split(" ").firstOrNull() ?: "28"
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = event.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = SoftWhite
-                    )
-                    Text(
-                        text = event.location,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MutedSilver,
+                        color = SoftWhite,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "📅 ${event.date}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SoftWhite
-                    )
-                    Text(
-                        text = "📍 ${event.location}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MutedSilver,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    VectorHeartIcon(
+                        isFavorite = event.isFavorite,
+                        onClick = onFavoriteToggle
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = event.price,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = CyberCyan,
-                    fontWeight = FontWeight.Bold,
+                    text = "${event.category.title}  |  ${if (event.isLive) "EN VIVO" else "IA"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedSilver,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = event.date,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MutedSilver,
                     maxLines = 1
                 )
             }
@@ -517,15 +505,17 @@ fun HomeScreenPreview() {
     }
 }
 
-@Preview(name = "Hero Event Card Preview", showBackground = true, backgroundColor = 0xFF080B18)
+@Preview(name = "Hero Festival Banner Preview", showBackground = true, backgroundColor = 0xFF080B18)
 @Composable
-fun HeroEventCardPreview() {
+fun HeroFestivalBannerPreview() {
     EventPulseTheme {
-        val sampleEvent = EventRepositoryImpl().getEventById("mutek-2026")
-        if (sampleEvent != null) {
-            Box(modifier = Modifier.padding(16.dp)) {
-                HeroEventCard(event = sampleEvent, onClick = {})
-            }
+        Box(modifier = Modifier.padding(16.dp)) {
+            HeroFestivalBanner(
+                title = "Festival de\nArte Digital 2025",
+                subtitle = "Tecnología, creatividad\ny nuevas formas de ver el arte.",
+                dateAndVenue = "12 - 15 de Junio • Centro de Convenciones",
+                onClick = {}
+            )
         }
     }
 }

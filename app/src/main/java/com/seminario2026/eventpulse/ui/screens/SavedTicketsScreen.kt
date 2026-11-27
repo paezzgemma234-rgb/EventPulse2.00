@@ -30,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,19 +37,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.seminario2026.eventpulse.data.EventRepositoryImpl
 import com.seminario2026.eventpulse.model.DigitalTicket
 import com.seminario2026.eventpulse.ui.MainViewModel
 import com.seminario2026.eventpulse.ui.UiState
-import com.seminario2026.eventpulse.ui.components.AudioPulseVisualizer
 import com.seminario2026.eventpulse.ui.components.CyberCard
 import com.seminario2026.eventpulse.ui.components.CyberErrorState
 import com.seminario2026.eventpulse.ui.components.CyberLoadingState
-import com.seminario2026.eventpulse.ui.components.GlassChip
 import com.seminario2026.eventpulse.ui.components.NeonButton
 import com.seminario2026.eventpulse.ui.theme.CyberCyan
 import com.seminario2026.eventpulse.ui.theme.DarkCharcoal
@@ -62,22 +62,84 @@ import com.seminario2026.eventpulse.ui.theme.MidnightVoid
 import com.seminario2026.eventpulse.ui.theme.MutedSilver
 import com.seminario2026.eventpulse.ui.theme.NeonMagenta
 import com.seminario2026.eventpulse.ui.theme.SoftWhite
-import com.seminario2026.eventpulse.ui.theme.pulsingGlow
+
+@Composable
+fun VectorQrCode(
+    modifier: Modifier = Modifier,
+    qrSize: Dp = 80.dp
+) {
+    Box(
+        modifier = modifier
+            .size(qrSize)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White)
+            .padding(6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val cells = 7
+            val cellSize = w / cells
+            val darkColor = Color(0xFF090E20)
+
+            fun drawFinder(x: Float, y: Float) {
+                drawRect(
+                    color = darkColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(x, y),
+                    size = androidx.compose.ui.geometry.Size(cellSize * 2.2f, cellSize * 2.2f)
+                )
+                drawRect(
+                    color = Color.White,
+                    topLeft = androidx.compose.ui.geometry.Offset(x + cellSize * 0.4f, y + cellSize * 0.4f),
+                    size = androidx.compose.ui.geometry.Size(cellSize * 1.4f, cellSize * 1.4f)
+                )
+                drawRect(
+                    color = darkColor,
+                    topLeft = androidx.compose.ui.geometry.Offset(x + cellSize * 0.7f, y + cellSize * 0.7f),
+                    size = androidx.compose.ui.geometry.Size(cellSize * 0.8f, cellSize * 0.8f)
+                )
+            }
+
+            drawFinder(0f, 0f)
+            drawFinder(w - cellSize * 2.2f, 0f)
+            drawFinder(0f, h - cellSize * 2.2f)
+
+            val bitGrid = arrayOf(
+                booleanArrayOf(false, false, false, true, false, false, false),
+                booleanArrayOf(false, true, true, false, true, true, false),
+                booleanArrayOf(true, false, false, true, false, false, true),
+                booleanArrayOf(false, true, false, true, true, false, true),
+                booleanArrayOf(true, true, false, false, false, true, false),
+                booleanArrayOf(false, false, true, true, false, true, true),
+                booleanArrayOf(false, true, false, true, true, false, false)
+            )
+
+            for (r in 0 until cells) {
+                for (c in 0 until cells) {
+                    if (bitGrid[r][c] && !(r < 3 && c < 3) && !(r < 3 && c > 3) && !(r > 3 && c < 3)) {
+                        drawRect(
+                            color = darkColor,
+                            topLeft = androidx.compose.ui.geometry.Offset(c * cellSize, r * cellSize),
+                            size = androidx.compose.ui.geometry.Size(cellSize * 0.85f, cellSize * 0.85f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun SavedTicketsScreen(
     viewModel: MainViewModel,
     onEventClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBackClick: (() -> Unit)? = null
 ) {
     val savedTicketsUiState by viewModel.savedTicketsUiState.collectAsState()
-    val favoriteEventsUiState by viewModel.favoriteEventsUiState.collectAsState()
-    var selectedSection by remember { mutableIntStateOf(0) }
     var activeTicketModal by remember { mutableStateOf<DigitalTicket?>(null) }
     var ticketToDelete by remember { mutableStateOf<DigitalTicket?>(null) }
-
-    val passCount = (savedTicketsUiState as? UiState.Success)?.data?.size ?: 0
-    val favCount = (favoriteEventsUiState as? UiState.Success)?.data?.size ?: 0
 
     BoxWithConstraints(
         modifier = modifier
@@ -87,138 +149,96 @@ fun SavedTicketsScreen(
         val isTabletOrWide = maxWidth >= 600.dp
 
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header
-            Column(
+            // Header Row matching Mis Pases Mockup Image
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "MI EVENTPULSE",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = CyberCyan
-                )
-                Text(
-                    text = "Pases CyberPass & Favoritos",
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Section Selector Tabs
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    GlassChip(
-                        text = "MIS PASES ($passCount)",
-                        isSelected = selectedSection == 0,
-                        onClick = { selectedSection = 0 },
-                        modifier = Modifier.weight(1f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable { onBackClick?.invoke() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FilterBackIcon(color = SoftWhite)
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "Mis Pases",
+                        style = MaterialTheme.typography.displayMedium.copy(fontSize = 24.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = SoftWhite
                     )
-                    GlassChip(
-                        text = "FAVORITOS ($favCount)",
-                        isSelected = selectedSection == 1,
-                        onClick = { selectedSection = 1 },
-                        modifier = Modifier.weight(1f)
-                    )
+                }
+
+                // Options Menu Vector Icon "•••"
+                Canvas(modifier = Modifier.size(20.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    drawCircle(SoftWhite, radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.2f, h * 0.5f))
+                    drawCircle(SoftWhite, radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.5f))
+                    drawCircle(SoftWhite, radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * 0.8f, h * 0.5f))
                 }
             }
 
-            // Content Area with UiState
-            if (selectedSection == 0) {
-                when (val state = savedTicketsUiState) {
-                    is UiState.Loading -> CyberLoadingState()
-                    is UiState.Error -> CyberErrorState(message = state.message, onRetry = state.onRetry)
-                    is UiState.Empty -> EmptyStateCard(
+            // Content Feed
+            when (val state = savedTicketsUiState) {
+                is UiState.Loading -> CyberLoadingState()
+                is UiState.Error -> CyberErrorState(message = state.message, onRetry = state.onRetry)
+                is UiState.Empty -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyStateCard(
                         title = "No tienes pases activos",
                         subtitle = state.message
                     )
-                    is UiState.Success -> {
-                        val savedTickets = state.data
-                        if (isTabletOrWide) {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(2),
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(bottom = 80.dp)
-                            ) {
-                                items(items = savedTickets, key = { it.ticketId }) { ticket ->
-                                    CyberPassCard(
-                                        ticket = ticket,
-                                        onClick = { activeTicketModal = ticket },
-                                        onViewEvent = { onEventClick(ticket.eventId) },
-                                        onDeletePass = { ticketToDelete = ticket },
-                                        modifier = Modifier.animateItem()
-                                    )
-                                }
-                            }
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 90.dp)
-                            ) {
-                                items(items = savedTickets, key = { it.ticketId }) { ticket ->
-                                    CyberPassCard(
-                                        ticket = ticket,
-                                        onClick = { activeTicketModal = ticket },
-                                        onViewEvent = { onEventClick(ticket.eventId) },
-                                        onDeletePass = { ticketToDelete = ticket },
-                                        modifier = Modifier.animateItem()
-                                    )
-                                }
+                }
+
+                is UiState.Success -> {
+                    val savedTickets = state.data
+                    if (isTabletOrWide) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = 110.dp)
+                        ) {
+                            items(items = savedTickets, key = { it.ticketId }) { ticket ->
+                                CyberPassCard(
+                                    ticket = ticket,
+                                    onClick = { activeTicketModal = ticket },
+                                    onViewEvent = { onEventClick(ticket.eventId) },
+                                    onDeletePass = { ticketToDelete = ticket },
+                                    modifier = Modifier.animateItem()
+                                )
                             }
                         }
-                    }
-                }
-            } else {
-                when (val state = favoriteEventsUiState) {
-                    is UiState.Loading -> CyberLoadingState()
-                    is UiState.Error -> CyberErrorState(message = state.message, onRetry = state.onRetry)
-                    is UiState.Empty -> EmptyStateCard(
-                        title = "No hay eventos favoritos",
-                        subtitle = "Toca la estrella ★ en cualquier festival para guardarlo en tu lista personal."
-                    )
-                    is UiState.Success -> {
-                        val favoriteEvents = state.data
-                        if (isTabletOrWide) {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(2),
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(bottom = 80.dp)
-                            ) {
-                                items(items = favoriteEvents, key = { it.id }) { event ->
-                                    EventFeedCard(
-                                        event = event,
-                                        onEventClick = { onEventClick(event.id) },
-                                        onFavoriteToggle = { viewModel.toggleFavorite(event.id) },
-                                        modifier = Modifier.animateItem()
-                                    )
-                                }
-                            }
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 90.dp)
-                            ) {
-                                items(items = favoriteEvents, key = { it.id }) { event ->
-                                    EventFeedCard(
-                                        event = event,
-                                        onEventClick = { onEventClick(event.id) },
-                                        onFavoriteToggle = { viewModel.toggleFavorite(event.id) },
-                                        modifier = Modifier
-                                            .animateItem()
-                                            .padding(horizontal = 20.dp, vertical = 8.dp)
-                                    )
-                                }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 120.dp)
+                        ) {
+                            items(items = savedTickets, key = { it.ticketId }) { ticket ->
+                                CyberPassCard(
+                                    ticket = ticket,
+                                    onClick = { activeTicketModal = ticket },
+                                    onViewEvent = { onEventClick(ticket.eventId) },
+                                    onDeletePass = { ticketToDelete = ticket },
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                                )
                             }
                         }
                     }
@@ -227,7 +247,7 @@ fun SavedTicketsScreen(
         }
     }
 
-    // Modal de Detalle
+    // Ticket Detail Modal
     if (activeTicketModal != null) {
         TicketDialog(
             ticket = activeTicketModal!!,
@@ -235,7 +255,7 @@ fun SavedTicketsScreen(
         )
     }
 
-    // Dialog de Confirmación de Eliminación
+    // Confirmation Dialog for Pass Deletion
     if (ticketToDelete != null) {
         AlertDialog(
             onDismissRequest = { ticketToDelete = null },
@@ -291,6 +311,9 @@ fun SavedTicketsScreen(
     }
 }
 
+/**
+ * CyberPass Card matching Mis Pases Mockup Image 100%
+ */
 @Composable
 fun CyberPassCard(
     ticket: DigitalTicket,
@@ -299,34 +322,41 @@ fun CyberPassCard(
     modifier: Modifier = Modifier,
     onDeletePass: (() -> Unit)? = null
 ) {
-    val cardShape = RoundedCornerShape(20.dp)
+    val cardShape = RoundedCornerShape(24.dp)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .pulsingGlow(colorPrimary = NeonMagenta, colorSecondary = CyberCyan, shape = cardShape)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(DeepSpace, DarkCharcoal, MidnightVoid)
-                )
+            .background(Color(0xFF0D1226))
+            .border(
+                width = 1.5.dp,
+                brush = Brush.horizontalGradient(
+                    listOf(NeonMagenta, CyberCyan, ElectricViolet)
+                ),
+                shape = cardShape
             )
             .clickable { onClick() }
             .padding(18.dp)
     ) {
         Column {
+            // Header Row Inside Card
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AudioPulseVisualizer(barCount = 4, activeColor = CyberCyan, height = 14.dp)
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "EVENTPULSE",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = CyberCyan,
+                        text = "EVENT",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SoftWhite,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "PULSE",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ElectricViolet,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -336,7 +366,7 @@ fun CyberPassCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(NeonMagenta)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "ACTIVO",
@@ -357,10 +387,15 @@ fun CyberPassCard(
                                 .clickable { onDeletePass() },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "🗑️",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
-                            )
+                            Canvas(modifier = Modifier.size(14.dp)) {
+                                val w = size.width
+                                val h = size.height
+                                drawLine(NeonMagenta, androidx.compose.ui.geometry.Offset(w * 0.2f, h * 0.25f), androidx.compose.ui.geometry.Offset(w * 0.8f, h * 0.25f), strokeWidth = 1.5.dp.toPx())
+                                drawLine(NeonMagenta, androidx.compose.ui.geometry.Offset(w * 0.4f, h * 0.15f), androidx.compose.ui.geometry.Offset(w * 0.6f, h * 0.15f), strokeWidth = 1.5.dp.toPx())
+                                drawLine(NeonMagenta, androidx.compose.ui.geometry.Offset(w * 0.28f, h * 0.25f), androidx.compose.ui.geometry.Offset(w * 0.32f, h * 0.85f), strokeWidth = 1.5.dp.toPx())
+                                drawLine(NeonMagenta, androidx.compose.ui.geometry.Offset(w * 0.72f, h * 0.25f), androidx.compose.ui.geometry.Offset(w * 0.68f, h * 0.85f), strokeWidth = 1.5.dp.toPx())
+                                drawLine(NeonMagenta, androidx.compose.ui.geometry.Offset(w * 0.32f, h * 0.85f), androidx.compose.ui.geometry.Offset(w * 0.68f, h * 0.85f), strokeWidth = 1.5.dp.toPx())
+                            }
                         }
                     }
                 }
@@ -368,34 +403,83 @@ fun CyberPassCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
+            // Event Title & Location
+            Text(
+                text = ticket.eventTitle,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                fontWeight = FontWeight.Bold,
+                color = SoftWhite
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = ticket.location,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MutedSilver
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Date, Time, Pass ID & QR Code Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = ticket.eventTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = SoftWhite
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "📍 ${ticket.location}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MutedSilver
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "📅 ${ticket.date}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SoftWhite
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    // Date Row with Vector Calendar Icon
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(modifier = Modifier.size(16.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f.dp.toPx())
+                            drawRoundRect(
+                                color = SoftWhite,
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, h * 0.2f),
+                                size = androidx.compose.ui.geometry.Size(w, h * 0.8f),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx()),
+                                style = stroke
+                            )
+                            drawLine(SoftWhite, androidx.compose.ui.geometry.Offset(w * 0.25f, 0f), androidx.compose.ui.geometry.Offset(w * 0.25f, h * 0.3f), strokeWidth = 1.5f.dp.toPx())
+                            drawLine(SoftWhite, androidx.compose.ui.geometry.Offset(w * 0.75f, 0f), androidx.compose.ui.geometry.Offset(w * 0.75f, h * 0.3f), strokeWidth = 1.5f.dp.toPx())
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Text(
+                            text = ticket.date,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                            color = SoftWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Time Row with Vector Clock Icon
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(modifier = Modifier.size(16.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f.dp.toPx())
+                            drawCircle(SoftWhite, radius = w * 0.45f, style = stroke)
+                            drawLine(SoftWhite, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.5f), androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.25f), strokeWidth = 1.5f.dp.toPx())
+                            drawLine(SoftWhite, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.5f), androidx.compose.ui.geometry.Offset(w * 0.72f, h * 0.5f), strokeWidth = 1.5f.dp.toPx())
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Text(
+                            text = "18:00 – 02:00",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                            color = MutedSilver
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     Text(
                         text = "#${ticket.ticketId}",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                         color = CyberCyan,
                         fontWeight = FontWeight.Bold
                     )
@@ -403,65 +487,71 @@ fun CyberPassCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MidnightVoid)
-                        .border(1.dp, CyberCyan, RoundedCornerShape(12.dp))
-                        .padding(6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val cellSize = size.width / 4f
-                        for (r in 0 until 4) {
-                            for (c in 0 until 4) {
-                                if ((r + c) % 2 == 0) {
-                                    drawRect(
-                                        color = if ((r * c) % 2 == 0) CyberCyan else NeonMagenta,
-                                        topLeft = androidx.compose.ui.geometry.Offset(c * cellSize, r * cellSize),
-                                        size = androidx.compose.ui.geometry.Size(cellSize * 0.8f, cellSize * 0.8f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                // Real Vector QR Code matching Mis Pases Mockup Image
+                VectorQrCode(qrSize = 80.dp)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            // Bottom Info Card with Detail Button
+            // Bottom Information Box with "Ver detalle" button
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(DeepSpace.copy(alpha = 0.9f))
-                    .border(1.dp, MutedSilver.copy(alpha = 0.2f), RoundedCornerShape(14.dp))
-                    .padding(12.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(DeepSpace)
+                    .padding(14.dp)
             ) {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "💎 Tus pases están guardados en tu dispositivo.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MutedSilver,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Vector Shield Security Icon
+                        Canvas(modifier = Modifier.size(20.dp)) {
+                            val w = size.width
+                            val h = size.height
+                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f.dp.toPx())
+                            val shieldPath = Path().apply {
+                                moveTo(w * 0.5f, h * 0.15f)
+                                lineTo(w * 0.85f, h * 0.28f)
+                                lineTo(w * 0.85f, h * 0.58f)
+                                cubicTo(w * 0.85f, h * 0.82f, w * 0.5f, h * 0.92f, w * 0.5f, h * 0.92f)
+                                cubicTo(w * 0.5f, h * 0.92f, w * 0.15f, h * 0.82f, w * 0.15f, h * 0.58f)
+                                lineTo(w * 0.15f, h * 0.28f)
+                                close()
+                            }
+                            drawPath(shieldPath, color = ElectricViolet, style = stroke)
+                        }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
 
-                    NeonButton(
-                        text = "Ver detalle",
-                        onClick = onViewEvent,
+                        Text(
+                            text = "Tus pases están guardados\nen tu dispositivo.",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                            color = SoftWhite,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Box(
                         modifier = Modifier
-                            .height(34.dp)
-                            .width(100.dp),
-                        gradientColors = listOf(CyberCyan, ElectricViolet)
-                    )
+                            .fillMaxWidth(0.6f)
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(DarkCharcoal)
+                            .border(1.dp, ElectricViolet.copy(alpha = 0.8f), RoundedCornerShape(50))
+                            .clickable { onViewEvent() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Ver detalle",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                            color = SoftWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -478,14 +568,9 @@ fun EmptyStateCard(title: String, subtitle: String) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "⚡",
-                style = MaterialTheme.typography.displayLarge
-            )
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
@@ -519,11 +604,11 @@ fun SavedTicketsScreenPreview() {
 fun CyberPassCardPreview() {
     EventPulseTheme {
         val sampleTicket = DigitalTicket(
-            ticketId = "PASS-9982-MUTEK",
+            ticketId = "EP2026-0427",
             eventId = "mutek-2026",
             eventTitle = "MUTEK CyberPulse 2026",
-            date = "28 OCTUBRE 2026",
-            location = "Dome 360°, CABA",
+            date = "28 – 30 OCT",
+            location = "Centro de Arte Sonoro & Dome 360°, CABA",
             accessZone = "VIP FULLDOME ACCESS",
             qrCodeSeed = "PREVIEW_TOKEN"
         )

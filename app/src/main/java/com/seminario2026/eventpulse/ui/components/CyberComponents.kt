@@ -385,12 +385,12 @@ data class MapZoneSymbol(
 )
 
 val defaultVenueMapZones = listOf(
-    MapZoneSymbol("⚡", "Escenario Principal", NeonMagenta, "Sonido modular, láseres y shows en vivo"),
-    MapZoneSymbol("📡", "Espacios AV & Dome 360°", CyberCyan, "Cúpula geodésica con audio tridimensional"),
-    MapZoneSymbol("🎨", "Exposiciones & VR Cube", ElectricViolet, "Galería de arte generativo e instalaciones VR"),
-    MapZoneSymbol("🛋️", "Áreas de Descanso", DigitalOrange, "Sillas ergonómicas y música ambiente chillout"),
-    MapZoneSymbol("🚪", "Accesos y Salidas", AcidLime, "Acreditaciones y torniquetes de flujo continuo"),
-    MapZoneSymbol("🚻", "Sanitarios & Bio-Pods", SoftWhite, "Puntos de hidratación y baños ecológicos")
+    MapZoneSymbol("", "Escenario Principal", NeonMagenta, "Sonido modular, láseres y shows en vivo"),
+    MapZoneSymbol("", "Espacios AV & Dome 360°", CyberCyan, "Cúpula geodésica con audio tridimensional"),
+    MapZoneSymbol("", "Exposiciones & VR Cube", ElectricViolet, "Galería de arte generativo e instalaciones VR"),
+    MapZoneSymbol("", "Áreas de Descanso", DigitalOrange, "Sillas ergonómicas y música ambiente chillout"),
+    MapZoneSymbol("", "Accesos y Salidas", AcidLime, "Acreditaciones y torniquetes de flujo continuo"),
+    MapZoneSymbol("", "Sanitarios & Bio-Pods", SoftWhite, "Puntos de hidratación y baños ecológicos")
 )
 
 @Composable
@@ -473,7 +473,7 @@ fun VenueMapCard(
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "🔍 AMPLIAR MAPA",
+                        text = "AMPLIAR MAPA",
                         style = MaterialTheme.typography.labelSmall,
                         color = SoftWhite,
                         fontWeight = FontWeight.Bold
@@ -512,7 +512,7 @@ fun VenueMapCard(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "${zone.icon} ${zone.name}",
+                                    text = zone.name,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MutedSilver,
                                     maxLines = 1
@@ -543,7 +543,7 @@ fun VenueMapZoomDialog(
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = "🗺️ MAPA DETALLADO DE LA SEDE",
+                text = "MAPA DETALLADO DE LA SEDE",
                 style = MaterialTheme.typography.titleLarge,
                 color = CyberCyan,
                 fontWeight = FontWeight.Bold
@@ -680,10 +680,58 @@ fun CyberLoadingState(
 }
 
 @Composable
+fun VectorWifiOffIcon(
+    modifier: Modifier = Modifier,
+    color: Color = SoftWhite,
+    slashColor: Color = CyberCyan,
+    iconSize: Dp = 80.dp
+) {
+    Canvas(modifier = modifier.size(iconSize)) {
+        val w = size.width
+        val h = size.height
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+
+        drawArc(
+            color = color,
+            startAngle = -140f,
+            sweepAngle = 100f,
+            useCenter = false,
+            topLeft = androidx.compose.ui.geometry.Offset(w * 0.12f, h * 0.15f),
+            size = androidx.compose.ui.geometry.Size(w * 0.76f, h * 0.76f),
+            style = stroke
+        )
+
+        drawArc(
+            color = color,
+            startAngle = -140f,
+            sweepAngle = 100f,
+            useCenter = false,
+            topLeft = androidx.compose.ui.geometry.Offset(w * 0.28f, h * 0.31f),
+            size = androidx.compose.ui.geometry.Size(w * 0.44f, h * 0.44f),
+            style = stroke
+        )
+
+        drawCircle(
+            color = color,
+            radius = w * 0.07f,
+            center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.72f)
+        )
+
+        drawLine(
+            color = slashColor,
+            start = androidx.compose.ui.geometry.Offset(w * 0.20f, h * 0.80f),
+            end = androidx.compose.ui.geometry.Offset(w * 0.80f, h * 0.20f),
+            strokeWidth = 3.5f.dp.toPx()
+        )
+    }
+}
+
+@Composable
 fun CyberErrorState(
     modifier: Modifier = Modifier,
-    message: String = "Mostramos el último cronograma guardado en tu dispositivo.",
-    onRetry: (() -> Unit)? = null
+    message: String = "No te preocupes, podés ver el cronograma\ny los eventos que guardaste previamente.",
+    onRetry: (() -> Unit)? = null,
+    onViewSaved: (() -> Unit)? = null
 ) {
     Box(
         modifier = modifier
@@ -695,59 +743,58 @@ fun CyberErrorState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Disconnected Wi-Fi icon in Neon Magenta
-            Text(
-                text = "📶",
-                fontSize = 54.sp,
-                color = NeonMagenta
-            )
+            VectorWifiOffIcon(iconSize = 80.dp)
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Sin conexión a internet",
-                style = MaterialTheme.typography.titleLarge,
+                text = "Estás sin conexión",
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
                 color = SoftWhite,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, lineHeight = 20.sp),
                 color = MutedSilver,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            NeonButton(
+                text = "Ver eventos guardados",
+                onClick = { onViewSaved?.invoke() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                gradientColors = listOf(NeonMagenta, ElectricViolet)
             )
 
             if (onRetry != null) {
-                Spacer(modifier = Modifier.height(24.dp))
-                NeonButton(
-                    text = "🔄  Reintentar",
-                    onClick = onRetry,
+                Spacer(modifier = Modifier.height(14.dp))
+                Box(
                     modifier = Modifier
-                        .height(44.dp)
-                        .width(180.dp),
-                    gradientColors = listOf(NeonMagenta, ElectricViolet)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Footer Card: Last Update Time
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(DeepSpace.copy(alpha = 0.8f))
-                    .border(1.dp, MutedSilver.copy(alpha = 0.2f), RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = "🕒  Última actualización: 24/10/2026 - 19:45 hs",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MutedSilver
-                )
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MidnightVoid)
+                        .border(1.dp, CyberCyan.copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .clickable { onRetry() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Reintentar",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                        color = SoftWhite,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
@@ -851,6 +898,16 @@ fun CyberErrorStatePreview() {
                 message = "Error al conectar con la red de transmisores CyberPulse. Verifica tu conexión.",
                 onRetry = {}
             )
+        }
+    }
+}
+
+@Preview(name = "Date Badge Preview", showBackground = true, backgroundColor = 0xFF080B18)
+@Composable
+fun DateBadgePreview() {
+    EventPulseTheme {
+        Box(modifier = Modifier.padding(16.dp)) {
+            DateBadge(month = "OCT", day = "28")
         }
     }
 }

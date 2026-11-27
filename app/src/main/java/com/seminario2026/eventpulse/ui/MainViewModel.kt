@@ -123,6 +123,13 @@ class MainViewModel(
     private val _selectedScheduleDate = MutableStateFlow("TODAS")
     val selectedScheduleDate: StateFlow<String> = _selectedScheduleDate.asStateFlow()
 
+    private val _selectedRoomId = MutableStateFlow<String?>(null)
+    val selectedRoomId: StateFlow<String?> = _selectedRoomId.asStateFlow()
+
+    fun selectRoomOnMap(roomId: String?) {
+        _selectedRoomId.value = roomId
+    }
+
     fun onScheduleDateSelected(date: String) {
         _selectedScheduleDate.value = date
     }
