@@ -70,9 +70,6 @@ class MainViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, initialEvents)
 
-    val featuredEvents: StateFlow<List<DigitalEvent>> = combine(allEvents) { events ->
-        events[0].filter { it.isFeatured }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, initialEvents.filter { it.isFeatured })
 
     val favoriteEvents: StateFlow<List<DigitalEvent>> = combine(allEvents) { events ->
         events[0].filter { it.isFavorite }
